@@ -15,7 +15,8 @@
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:android": "vitest run --config vitest.android.config.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
@@ -48,6 +49,8 @@
     "@types/react-dom": "19.0.4",
     "@vitejs/plugin-legacy": "^8.0.0",
     "@vitejs/plugin-react": "^6.0.0",
+    "appium": "^3.9.1",
+    "appium-uiautomator2-driver": "^8.7.3",
     "eslint": "^10.13.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
@@ -57,8 +60,9 @@
     "terser": "^5.16.0",
     "typescript": "~5.9.0",
     "vite": "^8.0.0",
-    "vitest": "~5.0.5"
+    "vitest": "~5.0.5",
+    "webdriverio": "^9.33.1"
   },
   "prettier": "@ionic/prettier-config",
-  "description": "ToDo List con Ionic React, almacenamiento local, autenticación, cámara, GPS y API externa (EVA1 + EVA2)"
+  "description": "ToDo List con Ionic React (EVA1, EVA2 y EVA3): usuarios, cifrado AES-GCM, cámara, GPS, API externa y pruebas en emuladores"
 }
