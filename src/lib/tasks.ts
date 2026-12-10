@@ -14,8 +14,8 @@ export interface Task {
 
 export type TaskInput = Pick<Task, 'title' | 'description' | 'photo' | 'location'>;
 
-export const addTask = (tasks: Task[], input: TaskInput): Task[] => [
-  { id: crypto.randomUUID(), ...input, createdAt: Date.now() },
+export const addTask = (tasks: Task[], input: TaskInput, id = crypto.randomUUID()): Task[] => [
+  { id, ...input, createdAt: Date.now() },
   ...tasks,
 ];
 

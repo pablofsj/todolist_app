@@ -43,7 +43,9 @@ export const currentLocation = async (): Promise<TaskLocation> => {
   try {
     const position = await Geolocation.getCurrentPosition({
       enableHighAccuracy: true,
-      timeout: 10000,
+      timeout: 8000,
+      // Una ubicación reciente (hasta 1 min) evita esperar un fix nuevo en cada tarea.
+      maximumAge: 60_000,
     });
     return { latitude: position.coords.latitude, longitude: position.coords.longitude };
   } catch (error) {

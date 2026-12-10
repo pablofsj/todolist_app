@@ -30,6 +30,9 @@ test('registro, tareas, periféricos y persistencia', async ({ page }) => {
   await expect(item.locator('.task-location')).toContainText('-33.4489');
 
   await page.reload();
+  await expect(page.locator('.login-form')).toBeVisible();
+  await page.locator('.login-form ion-input input').nth(1).fill('secreto123');
+  await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page.locator('.task-item').first()).toContainText('Comprar café');
 });
 

@@ -18,8 +18,8 @@ import './Login.css';
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
 
 const Login: React.FC = () => {
-  const { login, register } = useAuth();
-  const [username, setUsername] = useState('');
+  const { login, register, rememberedUser } = useAuth();
+  const [username, setUsername] = useState(rememberedUser ?? '');
   const [password, setPassword] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -60,7 +60,11 @@ const Login: React.FC = () => {
         <main className="login-wrap">
           <section className="login-card">
             <h1 className="login-title">{creating ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
-            <p className="login-lead">Tus tareas quedan guardadas en este dispositivo y protegidas con tu usuario.</p>
+            <p className="login-lead">
+              {rememberedUser && !creating
+                ? `Sesión de ${rememberedUser}. Ingresa tu contraseña para desbloquear la bóveda cifrada.`
+                : 'Tus tareas quedan cifradas en este dispositivo y protegidas con tu usuario.'}
+            </p>
 
             <form
               className="login-form"

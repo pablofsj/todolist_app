@@ -35,13 +35,13 @@ import { importTasks, syncTasks } from '../lib/api';
 import { useAuth } from '../lib/auth-context';
 import { capturePhoto, currentLocation } from '../lib/device';
 import { loadTasks, saveTasks } from '../lib/storage';
-import { addTask, mergeTasks, removeTask, updateTask, type Task, type TaskLocation } from '../lib/tasks';
+import { addTask, mergeTasks, removeTask, updateTask, type Task } from '../lib/tasks';
 import './Home.css';
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
 
 const Home: React.FC = () => {
-  const { user } = useAuth();
+  const { user, key } = useAuth();
   const username = user ?? '';
 
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -61,10 +61,10 @@ const Home: React.FC = () => {
   }, [dark]);
 
   useEffect(() => {
-    if (!username) return;
+    if (!username || !key) return;
 
     let active = true;
-    void loadTasks(username).then((saved) => {
+    void loadTasks(username, key).then((saved) => {
       if (!active) return;
       setTasks(saved);
       setLoadedUser(username);
@@ -73,12 +73,12 @@ const Home: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [username]);
+  }, [username, key]);
 
   useEffect(() => {
-    if (loadedUser !== username) return;
-    void saveTasks(username, tasks);
-  }, [loadedUser, tasks, username]);
+    if (loadedUser !== username || !key) return;
+    void saveTasks(username, key, tasks);
+  }, [loadedUser, tasks, username, key]);
 
   const resetForm = () => {
     setTitle('');
@@ -98,19 +98,21 @@ const Home: React.FC = () => {
         setTasks((current) =>
           updateTask(current, editingId, { title: trimmedTitle, description: cleanDescription, photo }),
         );
-      } else {
-        let location: TaskLocation | undefined;
-        try {
-          location = await currentLocation();
-        } catch (cause) {
-          setToast(`${errorMessage(cause)} La tarea se guardó sin ubicación.`);
-        }
-
-        setTasks((current) =>
-          addTask(current, { title: trimmedTitle, description: cleanDescription, photo, location }),
-        );
+        resetForm();
+        return;
       }
+
+      // Se guarda al instante y el GPS se adjunta cuando responde, sin bloquear el formulario.
+      const id = crypto.randomUUID();
+      setTasks((current) => addTask(current, { title: trimmedTitle, description: cleanDescription, photo }, id));
       resetForm();
+
+      try {
+        const location = await currentLocation();
+        setTasks((current) => updateTask(current, id, { location }));
+      } catch (cause) {
+        setToast(`${errorMessage(cause)} La tarea se guardó sin ubicación.`);
+      }
     } finally {
       setSaving(false);
     }
