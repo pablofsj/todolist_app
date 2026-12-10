@@ -1,0 +1,17 @@
+
+ RUN  v5.0.5 /home/figue/proyectos/todolist_app
+
+stdout | e2e-android/android.spec.ts > EVA3 en emulador Android > registra un usuario y crea una tarea con GPS del emulador
+registro: 4401 ms · guardado: 3473 ms
+
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > registra un usuario y crea una tarea con GPS del emulador 18653ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > cifra las tareas en el almacenamiento del dispositivo 87ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > importa tareas desde la API externa 4991ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > bloquea la bóveda al reiniciar y la desbloquea con la contraseña 15948ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > sin errores fatales en logcat durante el recorrido 137ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  17:58:41
+   Duration  57.40s (tests 97%, import 3%, transform 1%)
+

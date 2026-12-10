@@ -1,20 +1,108 @@
 # ToDo List
 
 Aplicación móvil de lista de tareas construida con **Ionic Framework + React + TypeScript** y
-empaquetada con **Capacitor**. Este repositorio reúne las dos entregas del proyecto: la aplicación
-base de la **EVA1** y la ampliación de la **EVA2** con almacenamiento local, usuarios, cámara, GPS e
-integración con una API externa.
+empaquetada con **Capacitor**. Este repositorio reúne las tres entregas del proyecto: la aplicación
+base de la **EVA1**, la ampliación de la **EVA2** con almacenamiento local, usuarios, cámara, GPS e
+integración con una API externa, y el endurecimiento de seguridad de la **EVA3** con cifrado,
+emuladores y pruebas automatizadas.
+
+# EVA3: seguridad, emuladores y pruebas automatizadas
+
+La tercera entrega refuerza la autenticación, cifra los datos en reposo y agrega una suite de pruebas
+que corre sobre emuladores Android reales.
+
+## Funcionalidades agregadas
+
+- **Autenticación robusta:** PBKDF2-SHA256 con 210 000 iteraciones y sal aleatoria por usuario. El
+  verificador se compara en tiempo constante y el error es idéntico para usuario inexistente o
+  contraseña incorrecta.
+- **Cifrado de datos sensibles:** las tareas (incluidas fotos y coordenadas) se guardan con
+  AES-GCM 256 e IV aleatorio por escritura. La llave se deriva de la contraseña y solo vive en
+  memoria; el texto plano no aparece en el almacenamiento del dispositivo.
+- **Bloqueo de la bóveda:** al reiniciar la app se recuerda el usuario, pero hay que ingresar la
+  contraseña para descifrar las tareas.
+- **Sesión con vencimiento:** la sesión recordada expira a las 12 horas.
+- **Bloqueo por intentos fallidos:** cinco intentos incorrectos bloquean el ingreso durante 60
+  segundos.
+- **Migración desde EVA2:** los usuarios con SHA-256 se re-hashean con PBKDF2 en su primer ingreso y
+  las tareas en claro se cifran al primer guardado.
+- **Backup desactivado:** `android:allowBackup="false"` evita exportar las preferencias cifradas.
+- **Emuladores Android 16 y 17:** la misma suite se ejecuta en dos AVD con distinta versión de
+  sistema operativo y de WebView.
+- **Pruebas automatizadas sobre emulador:** Appium maneja la capa nativa y Playwright controla el
+  WebView por CDP; Vitest ejecuta ambos y valida el resultado.
+- **Depuración con logcat:** se midió y corrigió un bloqueo del formulario al guardar (6,9 s → 1,7 s)
+  y la suite falla si aparece un `FATAL EXCEPTION` o un ANR.
+
+## Seguridad aplicada
+
+| Medida | Implementación |
+| --- | --- |
+| Derivación de contraseña | PBKDF2-SHA256, 210 000 iteraciones, sal de 16 bytes (`src/lib/auth.ts`) |
+| Cifrado en reposo | AES-GCM 256, IV de 12 bytes por escritura (`src/lib/vault.ts`) |
+| Almacenamiento | Bóveda cifrada por usuario en `@capacitor/preferences` (`src/lib/storage.ts`) |
+| Sesión | Usuario recordado con `expiresAt` de 12 h; la llave no se persiste |
+| Fuerza bruta | 5 intentos → bloqueo de 60 s por usuario |
+| Integridad | AES-GCM descarta contenido alterado; la app no muestra datos manipulados |
+
+La auditoría completa, el modelo de amenaza y las pruebas manuales están en
+[`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
+
+## Emuladores
+
+| AVD | Android | API | WebView |
+| --- | --- | --- | --- |
+| `Medium_Phone_API_37.0` | Android 17 | 37 | Chrome 158 |
+| `Medium_Phone_API_36` | Android 16 | 36 | Chrome 133 |
+
+La configuración, los comandos de encendido, la simulación de GPS y las variables de entorno están en
+[`docs/eva3/emuladores.md`](docs/eva3/emuladores.md).
+
+## Pruebas
+
+```bash
+npm run test:unit     # Vitest: 38 pruebas en 7 archivos
+npm run test:e2e      # Playwright: 3 pruebas web
+npm run test:android  # Vitest + Appium + Playwright sobre el emulador
+npm run lint          # ESLint + TypeScript + Prettier
+```
+
+La suite de emulador (`e2e-android/android.spec.ts`) recorre el registro, la creación de una tarea
+con GPS del emulador, la verificación del cifrado en `SharedPreferences`, la importación desde la API
+real, el bloqueo y desbloqueo de la bóveda al reiniciar la app, y una revisión de logcat.
+
+| Emulador | Resultado | Evidencia |
+| --- | --- | --- |
+| Android 17 (API 37) | 5/5 pruebas | `docs/eva3/resultados-android-api37.txt` |
+| Android 16 (API 36) | 5/5 pruebas | `docs/eva3/resultados-android-api36.txt` |
+
+![Resultado de las pruebas en el emulador](docs/screenshots/eva3/04-resultados-pruebas.png)
+
+Para correr la suite completa (compila, instala y prueba) se usa `scripts/test-android.sh`; requiere
+`ANDROID_HOME`, `JAVA_HOME` y un emulador encendido.
+
+## Capturas de pantalla
+
+| Tarea creada en el emulador con GPS | Tareas importadas desde la API |
+| --- | --- |
+| <img src="docs/screenshots/eva3/01-tarea-en-emulador.png" width="300" alt="Tarea creada en el emulador con coordenadas" /> | <img src="docs/screenshots/eva3/02-importar-api.png" width="300" alt="Tareas importadas desde la API" /> |
+
+| Bóveda desbloqueada tras reiniciar | Misma suite en Android 16 |
+| --- | --- |
+| <img src="docs/screenshots/eva3/03-boveda-desbloqueada.png" width="300" alt="Tareas descifradas después de ingresar la contraseña" /> | <img src="docs/screenshots/eva3/01-tarea-en-emulador-api36.png" width="300" alt="Tarea creada en el emulador Android 16" /> |
 
 # EVA2: usuarios, periféricos y API
+
 
 La segunda entrega amplía la aplicación con las funcionalidades avanzadas pedidas en la evaluación.
 
 ## Funcionalidades agregadas
 
 - **Autenticación local multiusuario:** registro e inicio de sesión con usuario y contraseña. La
-  contraseña nunca se guarda en texto plano: se almacena un hash SHA-256 con sal única por usuario.
-- **Sesión persistente:** al recargar la aplicación se mantiene el usuario activo hasta cerrar
-  sesión desde el menú lateral.
+  contraseña nunca se guarda en texto plano: en esta entrega se usó SHA-256 con sal y en la EVA3 se
+  migró a PBKDF2.
+- **Sesión recordada:** al recargar la aplicación se conserva el usuario; desde la EVA3 hay que
+  ingresar la contraseña para descifrar las tareas.
 - **Tareas por usuario:** cada cuenta tiene su propia lista, guardada en el dispositivo con
   `@capacitor/preferences` (en web usa `localStorage`). Las tareas sobreviven a la recarga, cierre de
   la aplicación o reinicio del navegador.
@@ -88,8 +176,9 @@ geolocalización del navegador, por lo que conviene probar los periféricos en u
 ## Pruebas
 
 ```bash
-npm run test:unit    # Vitest: 24 pruebas en 6 archivos
+npm run test:unit    # Vitest: 38 pruebas en 7 archivos
 npm run test:e2e     # Playwright: 3 pruebas end-to-end
+npm run test:android # Vitest + Appium sobre emulador (ver sección EVA3)
 npm run lint         # ESLint + TypeScript + Prettier
 ```
 
@@ -101,9 +190,8 @@ importación y sincronización con la API (con respuestas simuladas).
 
 ![Resultado de las pruebas end-to-end](docs/screenshots/eva2/07-pruebas-e2e.png)
 
-La evidencia se capturó con Chromium en modo móvil; la versión nativa se ejecuta desde Android Studio
-abriendo el proyecto `android/`, donde se pueden validar la cámara y el GPS en un emulador o
-dispositivo.
+La evidencia web se capturó con Chromium en modo móvil. La EVA3 agrega la ejecución nativa sobre
+emuladores; ver [`docs/eva3/emuladores.md`](docs/eva3/emuladores.md).
 
 ## Capturas de pantalla
 
@@ -126,7 +214,10 @@ todolist_app/
 ├── android/                     # Proyecto Android generado por Capacitor
 ├── docs/screenshots/            # Capturas de la EVA1
 ├── docs/screenshots/eva2/       # Capturas y evidencia de la EVA2
-├── e2e/app.spec.ts              # Pruebas end-to-end (Playwright)
+├── docs/screenshots/eva3/       # Capturas tomadas desde los emuladores
+├── docs/eva3/                   # Auditoría, emuladores y resultados de pruebas
+├── e2e/app.spec.ts              # Pruebas end-to-end web (Playwright)
+├── e2e-android/android.spec.ts  # Pruebas sobre emulador (Appium + CDP)
 ├── public/                      # favicon y manifest
 ├── src/
 │   ├── components/
@@ -135,10 +226,12 @@ todolist_app/
 │   │   └── Menu.css
 │   ├── lib/
 │   │   ├── api.ts               # Importación y sincronización con la API
-│   │   ├── auth.ts              # Hash con sal y validación de credenciales
-│   │   ├── auth-context.ts      # Contexto de autenticación
+│   │   ├── auth.ts              # PBKDF2, bloqueo de intentos y migración
+│   │   ├── auth-context.ts      # Contexto de autenticación y llave de la bóveda
+│   │   ├── bytes.ts             # Utilidades base64 para Web Crypto
+│   │   ├── vault.ts             # Cifrado AES-GCM del contenido
 │   │   ├── device.ts            # Cámara y GPS con manejo de permisos
-│   │   ├── storage.ts           # Persistencia con @capacitor/preferences
+│   │   ├── storage.ts           # Bóveda cifrada, usuarios, sesión y bloqueo
 │   │   ├── tasks.ts             # Tipo Task y operaciones puras
 │   │   └── *.test.ts            # Pruebas unitarias
 │   ├── pages/
