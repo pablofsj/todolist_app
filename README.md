@@ -44,6 +44,7 @@ que corre sobre emuladores Android reales.
 | Sesión | Usuario recordado con `expiresAt` de 12 h; la llave no se persiste |
 | Fuerza bruta | 5 intentos → bloqueo de 60 s por usuario |
 | Integridad | AES-GCM descarta contenido alterado; la app no muestra datos manipulados |
+| Logs | `adb logcat` no expone tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`) |
 
 La auditoría completa, el modelo de amenaza y las pruebas manuales están en
 [`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).

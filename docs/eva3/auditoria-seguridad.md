@@ -51,6 +51,19 @@ hardware ni un atacante que controle el sistema operativo en tiempo de ejecució
 | Vencimiento de sesión | `src/lib/storage.test.ts` | La sesión se descarta al expirar y al cerrar sesión |
 | Cifrado en el dispositivo | `e2e-android/android.spec.ts` | `run-as` lee `SharedPreferences` y no encuentra la tarea ni la contraseña |
 
+## Revisión de logs
+
+Se revisó `adb logcat` durante el recorrido completo. Las trazas de Capacitor muestran llamadas a
+`Preferences` con el contenido cifrado, pero **no** aparecen títulos de tareas ni contraseñas:
+
+```bash
+adb logcat -d | grep -c "Tarea nativa"    # 0
+adb logcat -d | grep -c "secreto123"      # 0
+adb logcat -d | grep -E "FATAL|ANR in com.example.todolist"   # sin resultados
+```
+
+El extracto usado como evidencia está en `docs/eva3/logcat-preferencias.txt`.
+
 ## Prueba de penetración manual realizada
 
 1. Instalar el APK de depuración y leer `shared_prefs/CapacitorStorage.xml` con `run-as`: se obtiene

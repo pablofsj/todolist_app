@@ -1,0 +1,20 @@
+12-10 20:59:32.383 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553873, pluginId: Preferences, methodName: get
+12-10 20:59:32.593 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: {"value":"[{\"username\":\"emulador\",\"salt\":\"up+NiGOHsnujr4cV6wxivg==\",\"iterations\":210000,\"verifier\":\"C8lKOGT4v6bh/4/ntPl2NdWbmbyJnD
+12-10 20:59:32.595 16203 16203 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-10 20:59:32.648 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553874, pluginId: Preferences, methodName: set
+12-10 20:59:32.773 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-10 20:59:32.781 16203 16203 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-10 20:59:32.838 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553875, pluginId: Preferences, methodName: remove
+12-10 20:59:32.953 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-10 20:59:32.965 16203 16203 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-10 20:59:33.006 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553876, pluginId: Preferences, methodName: set
+12-10 20:59:33.116 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-10 20:59:33.259 16203 16203 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-10 20:59:33.268 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553877, pluginId: Preferences, methodName: get
+12-10 20:59:33.321 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: {"value":"{\"iv\":\"wn16kH9Gz9yMPCeO\",\"data\":\"uXzjoMAfctwSTPLosvZpDs7llKMMoC4eK1Wa7IAoxRKBfiKPWGYieCfD9W0UnmrKvXJQ/yvs9BF7CybBB9qJHD1nA0Mf3
+12-10 20:59:34.069 16203 16203 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-10 20:59:34.108 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553878, pluginId: Preferences, methodName: set
+12-10 20:59:34.976 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: undefined
+12-10 20:59:34.977 16203 16203 I Capacitor/Console: File:  - Line 349 - Msg: [object Object]
+12-10 20:59:35.064 16203 16203 V Capacitor/Plugin: To native (Capacitor plugin): callbackId: 81553879, pluginId: Preferences, methodName: remove
+12-10 20:59:35.224 16203 16203 I Capacitor/Console: File:  - Line 333 - Msg: undefined
