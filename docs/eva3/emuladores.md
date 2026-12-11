@@ -1,7 +1,7 @@
 # Emuladores y pruebas automatizadas (EVA3)
 
-Esta entrega se probó sobre dos emuladores Android distintos y sobre la versión web. La suite es la
-misma en ambos dispositivos: `e2e-android/android.spec.ts`.
+La app se probó en dos emuladores Android con distinto sistema operativo y WebView, más la versión
+web. La misma suite (`e2e-android/android.spec.ts`) corre en ambos.
 
 ## Emuladores configurados
 
@@ -10,11 +10,9 @@ misma en ambos dispositivos: `e2e-android/android.spec.ts`.
 | `Medium_Phone_API_37.0` | Android 17 | 37 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 158 |
 | `Medium_Phone_API_36` | Android 16 | 36 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 133 |
 
-Ambos usan la imagen `google_apis_playstore` x86_64, 2 GB de RAM, cámara virtual y GPS emulado. El
-segundo AVD se creó a partir del primero cambiando `image.sysdir.1` a
+Los dos usan la imagen `google_apis_playstore` x86_64, 2 GB de RAM, cámara virtual y GPS emulado. El
+AVD de Android 16 se creó a partir del primero cambiando `image.sysdir.1` a
 `system-images\android-36\google_apis_playstore\x86_64\` y `target=android-36`.
-
-Comandos usados (los ejecutables viven en Windows; desde WSL se invocan por ruta):
 
 ```bash
 # Listar los AVD disponibles
@@ -28,56 +26,70 @@ Comandos usados (los ejecutables viven en Windows; desde WSL se invocan por ruta
 "$ANDROID_SDK/platform-tools/adb.exe" devices
 ```
 
-Para simular la ubicación se usa el GPS del emulador:
+Para simular la ubicación que consume el GPS de la app:
 
 ```bash
 adb emu geo fix -70.6693 -33.4489   # longitud latitud
 ```
 
-La suite lo hace sola antes de cada corrida.
+La suite lo hace antes de cada corrida.
 
-## Cómo se automatiza la app
+### WSL contra emuladores de Windows
 
-La app es un WebView de Capacitor, así que la automatización combina dos capas:
+Si el SDK y los emuladores están en Windows y las pruebas corren en WSL, el adb de WSL no ve el
+localhost de Windows. Se expone el puerto adb del emulador con el proxy incluido:
 
-1. **Appium** (`uiautomator2`) crea la sesión nativa, instala/abre la app y aplica los permisos
-   (`autoGrantPermissions`). Es la herramienta pedida en el enunciado.
-2. **Playwright** se conecta al WebView por **CDP** (Chrome DevTools Protocol) para interactuar con
-   la interfaz: escribe en los campos, pulsa botones y verifica textos. El socket del WebView se
-   expone con `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`.
+```bash
+# En Windows (con Node), uno por emulador: escucha 6555 y reenvía al adb del emulador
+node scripts/adb-proxy.mjs 6555 5555
+node scripts/adb-proxy.mjs 6556 5557
 
-El runner es **Vitest** (API compatible con Jest), que ya se usaba para las pruebas unitarias.
+# En WSL: conectar y aceptar el diálogo "Allow USB debugging" del emulador
+adb connect <ip-del-host-windows>:6555
+adb connect <ip-del-host-windows>:6556
+adb devices     # el serial queda como <ip>:6555
+```
+
+El diálogo de autorización RSA aparece una vez por emulador; conviene marcar "Always allow".
+
+## Cómo se automatiza
+
+Solo se usa **Appium** (`uiautomator2`) con **Vitest** como runner. Appium abre la app, aplica los
+permisos y, para interactuar con la interfaz, cambia al contexto `WEBVIEW_com.example.todolist`, que
+es el WebView de Capacitor. Ese contexto lo maneja el chromedriver de Appium, por eso hay que
+indicarlo con `CHROMEDRIVER`.
+
+Los botones de Ionic se activan desde el shadow DOM; la suite tiene un helper `click()` que resuelve
+el `button` interno. Las capturas se toman en contexto nativo con `driver.takeScreenshot()`.
 
 ```bash
 npm run test:android
+scripts/test-android.sh    # compila, instala el APK y corre la suite
 ```
-
-`scripts/test-android.sh` hace todo el flujo: compila, sincroniza, instala el APK y lanza la suite.
 
 Variables de entorno:
 
 | Variable | Uso |
 | --- | --- |
-| `ANDROID_HOME` | SDK de Android con `platform-tools` y el emulador |
-| `JAVA_HOME` | JDK 17-21 para Gradle |
-| `ANDROID_SERIAL` | Elegir emulador cuando hay más de uno (`emulator-5554`, `emulator-5556`) |
-| `WEBVIEW_PORT` | Puerto local para CDP (por defecto 9222; usar 9223 con dos emuladores) |
-| `ANDROID_ADB_HOST` | Solo WSL: IP del host Windows donde corre el adb server |
-| `ADB_EMU` | Solo WSL: ruta a `adb.exe` para el comando `emu geo fix` |
+| `ANDROID_HOME` | SDK de Android con `platform-tools` |
+| `JAVA_HOME` | JDK 17-21 para compilar |
+| `ANDROID_SERIAL` | Emulador a usar (`emulator-5554` o `<ip>:6555` con proxy en WSL) |
+| `CHROMEDRIVER` | chromedriver que corresponde al WebView (`158` o `133`) |
+| `ADB_EMU` / `ADB_EMU_SERIAL` | Solo WSL: `adb.exe` del host y serial con que ese adb ve el emulador |
 | `SCREENSHOT_SUFFIX` | Sufijo de las capturas (`api36`) |
 
 ## Resultados
 
-| Emulador | Suite | Resultado | Tiempo |
-| --- | --- | --- | --- |
-| Android 17 (API 37) | 5 pruebas | 5 aprobadas | ~19 s |
-| Android 16 (API 36) | 5 pruebas | 5 aprobadas | ~25 s |
+| Emulador | Suite | Resultado |
+| --- | --- | --- |
+| Android 17 (API 37) | 5 pruebas | 5 aprobadas |
+| Android 16 (API 36) | 5 pruebas | 5 aprobadas |
 
 La salida completa está en `resultados-android-api37.txt` y `resultados-android-api36.txt`.
 
 ## Depuración con el emulador
 
-Se usó `adb logcat` para seguir el arranque de la app y detectar problemas reales:
+Se siguió el arranque de la app con `adb logcat`:
 
 ```bash
 adb logcat -c
@@ -87,21 +99,19 @@ adb logcat -d --pid=$(adb shell pidof com.example.todolist)
 
 Hallazgos y correcciones:
 
-1. **El formulario se congelaba al guardar.** Medido en el emulador, crear una tarea tardaba
-   **6,9 s** porque se esperaba el fix del GPS antes de mostrarla. Se cambió el flujo: la tarea se
-   agrega al instante y la ubicación se adjunta cuando el GPS responde (`maximumAge: 60 s`,
-   `timeout: 8 s`). La misma medición bajó a **1,7 s**.
-2. **La conducción con Chrome 133 fallaba.** En el AVD de Android 16, `connectOverCDP` lanzaba
-   `Browser context management is not supported`. Se resolvió conectando con `noDefaults: true`,
-   compatible con ambas versiones de WebView.
-3. **`adb forward` no respondía.** El socket abstracto aparece como `@webview_devtools_remote_<pid>`
-   y el prefijo `@` no debe pasarse a `localabstract:`.
-4. **El backup de Android incluía la bóveda.** La auditoría detectó `android:allowBackup="true"`;
-   se desactivó para que las preferencias cifradas no salgan del dispositivo.
+1. **Guardar una tarea tardaba 6,9 s.** Se midió en el emulador y se debía a que el formulario
+   esperaba el fix del GPS. Ahora la tarea se agrega al instante y la ubicación se adjunta cuando
+   responde (`maximumAge: 60 s`, `timeout: 8 s`); la medición bajó a 1,7 s.
+2. **La app no era visible para UIAutomator.** El WebView de Capacitor no expone su DOM como árbol
+   nativo, así que las pruebas cambiaron al contexto `WEBVIEW`, el camino estándar de Appium para
+   apps híbridas.
+3. **El adb de WSL no alcanzaba el emulador.** Se resolvió con `scripts/adb-proxy.mjs` y la
+   autorización RSA del dispositivo.
+4. **El backup de Android incluía la bóveda.** Se desactivó con `android:allowBackup="false"`.
 
 La suite falla si aparece `FATAL EXCEPTION` o un ANR de la app durante el recorrido.
 
 ## Capturas
 
-Las capturas de `docs/screenshots/eva3/` se tomaron con `adb exec-out screencap -p` desde los
+Las capturas de `docs/screenshots/eva3/` se tomaron con `driver.takeScreenshot()` de Appium desde los
 emuladores. Las que terminan en `-api36` corresponden a Android 16.
