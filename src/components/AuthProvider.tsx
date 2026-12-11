@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import { createUser, lockoutRemaining, nextLockState, normalizeUsername, unlockUser } from '../lib/auth';
+import { createUser, normalizeUsername, unlockUser } from '../lib/auth';
 import { AuthContext, type AuthValue } from '../lib/auth-context';
-import { getSessionUser, loadLock, loadUsers, saveLock, saveUsers, setSessionUser } from '../lib/storage';
+import { getSessionUser, loadUsers, saveUsers, setSessionUser } from '../lib/storage';
 
 const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<string | null>(null);
@@ -31,28 +31,13 @@ const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   }, []);
 
   const login = async (username: string, password: string) => {
+    const { key: vaultKey } = await unlockUser(await loadUsers(), username, password);
+
     const name = normalizeUsername(username);
-    const now = Date.now();
-    const lock = await loadLock(name);
-
-    const remaining = lockoutRemaining(lock, now);
-    if (remaining > 0) {
-      throw new Error(`Demasiados intentos fallidos. Espera ${remaining} segundos.`);
-    }
-
-    try {
-      const { users, key: vaultKey } = await unlockUser(await loadUsers(), name, password);
-      await saveUsers(users);
-      await saveLock(name, null);
-      await setSessionUser(name);
-
-      setUser(name);
-      setKey(vaultKey);
-      setRememberedUser(name);
-    } catch (error) {
-      await saveLock(name, nextLockState(lock, now));
-      throw error;
-    }
+    await setSessionUser(name);
+    setUser(name);
+    setKey(vaultKey);
+    setRememberedUser(name);
   };
 
   const register = async (username: string, password: string) => {
