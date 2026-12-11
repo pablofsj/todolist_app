@@ -31,6 +31,7 @@ describe('EVA3 en emulador Android', () => {
   });
 
   test('registra un usuario y crea una tarea con GPS del emulador', async () => {
+    await screenshot(driver, '06-login-emulador');
     await click(driver, '.login-switch');
     await driver.pause(500);
     await fill('.login-form ion-input input', 0, 'emulador');
@@ -58,7 +59,7 @@ describe('EVA3 en emulador Android', () => {
     expect(await driver.$('.task-location').getAttribute('href')).toContain('-33.4489');
     await screenshot(driver, '01-tarea-en-emulador');
     console.info(`registro: ${registerMs} ms · guardado: ${saveMs} ms`);
-  }, 180_000);
+  }, 240_000);
 
   test('cifra las tareas en el almacenamiento del dispositivo', async () => {
     await driver.switchContext('NATIVE_APP');
@@ -77,6 +78,20 @@ describe('EVA3 en emulador Android', () => {
       timeoutMsg: 'No se importaron las tareas de la API',
     });
     await screenshot(driver, '02-importar-api');
+  }, 120_000);
+
+  test('muestra el menú lateral y el formulario de edición', async () => {
+    await driver.execute(`document.querySelector('ion-menu').open()`);
+    await driver.pause(900);
+    await screenshot(driver, '07-menu-emulador');
+    await driver.execute(`document.querySelector('ion-menu').close()`);
+    await driver.pause(500);
+
+    await driver.execute(`document.querySelector('.task-item .icon-btn').shadowRoot.querySelector('button').click()`);
+    await driver.pause(700);
+    expect(await text('.form-title')).toBe('Editar tarea');
+    await screenshot(driver, '08-editar-tarea');
+    await click(driver, '.ghost-btn');
   }, 120_000);
 
   test('bloquea la bóveda al reiniciar y la desbloquea con la contraseña', async () => {
@@ -103,7 +118,7 @@ describe('EVA3 en emulador Android', () => {
       timeoutMsg: 'No se descifraron las tareas',
     });
     await screenshot(driver, '03-boveda-desbloqueada');
-  }, 180_000);
+  }, 240_000);
 
   test('sin errores fatales en logcat durante el recorrido', async () => {
     await driver.switchContext('NATIVE_APP');

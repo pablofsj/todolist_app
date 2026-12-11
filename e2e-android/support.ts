@@ -43,6 +43,8 @@ export const openSession = async (): Promise<Browser> => {
       'appium:noReset': true,
       'appium:autoGrantPermissions': true,
       'appium:newCommandTimeout': 240,
+      'appium:uiautomator2ServerLaunchTimeout': 120_000,
+      'appium:uiautomator2ServerInstallTimeout': 120_000,
       ...(SERIAL ? { 'appium:udid': SERIAL } : {}),
       ...(CHROMEDRIVER ? { 'appium:chromedriverExecutable': CHROMEDRIVER } : {}),
     },
@@ -51,13 +53,20 @@ export const openSession = async (): Promise<Browser> => {
 
 /** Entra al WebView del Capacitor para poder usar selectores del DOM. */
 export const switchToWeb = async (driver: Browser): Promise<void> => {
+  // Al reiniciar la app, el id del contexto cambia mientras el WebView recarga.
   await driver.waitUntil(
-    async () => (await driver.getContexts()).some((context) => String(context).startsWith('WEBVIEW')),
-    { timeout: 60_000, timeoutMsg: 'El WebView no quedó disponible' },
+    async () => {
+      const webview = (await driver.getContexts()).find((context) => String(context).startsWith('WEBVIEW'));
+      if (!webview) return false;
+      try {
+        await driver.switchContext(String(webview));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    { timeout: 60_000, interval: 500, timeoutMsg: 'El WebView no quedó disponible' },
   );
-
-  const webview = (await driver.getContexts()).find((context) => String(context).startsWith('WEBVIEW'));
-  await driver.switchContext(String(webview));
 };
 
 /** Ionic renderiza el botón real dentro del shadow DOM del componente. */
