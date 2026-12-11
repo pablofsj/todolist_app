@@ -8,9 +8,9 @@ automatizadas, con el cifrado de datos como base.
 
 # EVA3: emuladores, depuración y pruebas automatizadas
 
-La tercera entrega se centra en los tres indicadores de la rúbrica: configurar emuladores para probar
-la app, depurar errores con esas herramientas y automatizar las pruebas sobre ellos. La seguridad se
-mantiene como base de la app, resumida al final de esta sección.
+Esta entrega se centra en configurar emuladores para probar la aplicación, depurar errores con esas
+herramientas y automatizar las pruebas sobre ellos. La seguridad se mantiene como base de la app,
+resumida al final de la sección.
 
 ## 1. Uso de emuladores
 
@@ -46,18 +46,17 @@ adb logcat -d --pid=$(adb shell pidof com.example.todolist)
 | Hallazgo | Cómo se detectó | Corrección |
 | --- | --- | --- |
 | Guardar una tarea tardaba 6,9 s | Medición en el emulador | La tarea se guarda al instante y el GPS se adjunta después (1,7 s) |
-| `connectOverCDP` fallaba en Android 16 | Error al automatizar el WebView | Conexión con `noDefaults: true`, compatible con Chrome 133 y 158 |
-| `adb forward` no respondía | El socket no entregaba datos | Se quita el prefijo `@` de `localabstract:` |
-| Backup exportaba la bóveda | Revisión del manifiesto | `android:allowBackup="false"` |
+| La app no aparecía en el árbol de UIAutomator | Inspección de la vista nativa | Las pruebas usan el contexto `WEBVIEW` de Appium |
+| El adb de WSL no alcanzaba el emulador | `adb devices` vacío | `scripts/adb-proxy.mjs` y autorización RSA |
+| El backup exportaba la bóveda | Revisión del manifiesto | `android:allowBackup="false"` |
 
 La suite falla si aparece un `FATAL EXCEPTION` o un ANR de la app, y `adb logcat` no muestra títulos
 de tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`).
 
 ## 3. Pruebas automatizadas en los emuladores
 
-**Appium** maneja la capa nativa (abre la app, aplica permisos) y **Playwright** se conecta al WebView
-por CDP para interactuar con la interfaz. **Vitest** ejecuta y valida el conjunto, que corre igual en
-Android 16 y 17.
+**Appium** abre la app, aplica los permisos y cambia al contexto `WEBVIEW` para manejar la interfaz;
+**Vitest** ejecuta y valida el conjunto, que corre igual en Android 16 y 17.
 
 | Prueba | Qué valida |
 | --- | --- |
@@ -68,9 +67,9 @@ Android 16 y 17.
 | Logcat | Sin errores fatales ni ANR durante el recorrido |
 
 ```bash
-npm run test:unit     # Vitest: 38 pruebas en 7 archivos
+npm run test:unit     # Vitest: 33 pruebas en 7 archivos
 npm run test:e2e      # Playwright: 3 pruebas web
-npm run test:android  # Vitest + Appium + Playwright sobre el emulador
+npm run test:android  # Vitest + Appium sobre el emulador
 scripts/test-android.sh  # compila, instala el APK y corre la suite
 ```
 
@@ -91,10 +90,9 @@ La suite está en `e2e-android/android.spec.ts`; los resultados completos en
 
 ## Seguridad (resumen)
 
-Cumple los puntos de protección de datos del enunciado sin ser el foco de la entrega: contraseñas con
-PBKDF2-SHA256 (210 000 iteraciones y sal por usuario), tareas cifradas con AES-GCM 256, bloqueo tras
-5 intentos fallidos, sesión recordada con vencimiento y migración automática de los datos de la EVA2.
-El detalle y las pruebas están en [`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
+Contraseñas con PBKDF2-SHA256 (210 000 iteraciones y sal por usuario), tareas cifradas con AES-GCM 256
+y respaldos de Android desactivados. El detalle y las pruebas están en
+[`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
 
 # EVA2: usuarios, periféricos y API
 
@@ -182,7 +180,7 @@ geolocalización del navegador, por lo que conviene probar los periféricos en u
 ## Pruebas
 
 ```bash
-npm run test:unit    # Vitest: 38 pruebas en 7 archivos
+npm run test:unit    # Vitest: 33 pruebas en 7 archivos
 npm run test:e2e     # Playwright: 3 pruebas end-to-end
 npm run test:android # Vitest + Appium sobre emulador (ver sección EVA3)
 npm run lint         # ESLint + TypeScript + Prettier
@@ -223,7 +221,7 @@ todolist_app/
 ├── docs/screenshots/eva3/       # Capturas tomadas desde los emuladores
 ├── docs/eva3/                   # Auditoría, emuladores y resultados de pruebas
 ├── e2e/app.spec.ts              # Pruebas end-to-end web (Playwright)
-├── e2e-android/android.spec.ts  # Pruebas sobre emulador (Appium + CDP)
+├── e2e-android/android.spec.ts  # Pruebas sobre emulador (Appium)
 ├── public/                      # favicon y manifest
 ├── src/
 │   ├── components/
