@@ -7,7 +7,7 @@ web. La misma suite (`e2e-android/android.spec.ts`) corre en ambos.
 
 | AVD | Versión de Android | API | Dispositivo base | Pantalla | WebView |
 | --- | --- | --- | --- | --- | --- |
-| `Medium_Phone_API_37.0` | Android 17 | 37 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 158 |
+| `Medium_Phone_API_37.0` | Android 17 | 37 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 145 |
 | `Medium_Phone_API_36` | Android 16 | 36 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 133 |
 
 Los dos usan la imagen `google_apis_playstore` x86_64, 2 GB de RAM, cámara virtual y GPS emulado. El
@@ -74,7 +74,7 @@ Variables de entorno:
 | `ANDROID_HOME` | SDK de Android con `platform-tools` |
 | `JAVA_HOME` | JDK 17-21 para compilar |
 | `ANDROID_SERIAL` | Emulador a usar (`emulator-5554` o `<ip>:6555` con proxy en WSL) |
-| `CHROMEDRIVER` | chromedriver que corresponde al WebView (`158` o `133`) |
+| `CHROMEDRIVER` | chromedriver que corresponde al WebView (`145` o `133`) |
 | `ADB_EMU` / `ADB_EMU_SERIAL` | Solo WSL: `adb.exe` del host y serial con que ese adb ve el emulador |
 | `SCREENSHOT_SUFFIX` | Sufijo de las capturas (`api36`) |
 
@@ -82,8 +82,8 @@ Variables de entorno:
 
 | Emulador | Suite | Resultado |
 | --- | --- | --- |
-| Android 17 (API 37) | 5 pruebas | 5 aprobadas |
-| Android 16 (API 36) | 5 pruebas | 5 aprobadas |
+| Android 17 (API 37) | 6 pruebas | 6 aprobadas |
+| Android 16 (API 36) | 6 pruebas | 6 aprobadas |
 
 La salida completa está en `resultados-android-api37.txt` y `resultados-android-api36.txt`.
 

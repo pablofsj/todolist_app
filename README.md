@@ -19,8 +19,8 @@ WebView, además de la versión web:
 
 | AVD | Android | API | WebView | Resultado |
 | --- | --- | --- | --- | --- |
-| `Medium_Phone_API_37.0` | Android 17 | 37 | Chrome 158 | 5/5 pruebas |
-| `Medium_Phone_API_36` | Android 16 | 36 | Chrome 133 | 5/5 pruebas |
+| `Medium_Phone_API_37.0` | Android 17 | 37 | Chrome 145 | 6/6 pruebas |
+| `Medium_Phone_API_36` | Android 16 | 36 | Chrome 133 | 6/6 pruebas |
 
 ```bash
 # Encender un AVD sin ventana
@@ -63,6 +63,7 @@ de tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`).
 | Registro y tarea con GPS | Alta de usuario, creación de tarea y coordenadas del emulador |
 | Cifrado en el dispositivo | `run-as` lee `SharedPreferences` y no encuentra datos en claro |
 | Importación desde la API | Descarga real desde JSONPlaceholder |
+| Menú y edición | Menú lateral con la sesión y formulario en modo edición |
 | Reinicio y desbloqueo | La bóveda pide contraseña y recupera las tareas |
 | Logcat | Sin errores fatales ni ANR durante el recorrido |
 
@@ -76,7 +77,9 @@ scripts/test-android.sh  # compila, instala el APK y corre la suite
 La suite está en `e2e-android/android.spec.ts`; los resultados completos en
 `docs/eva3/resultados-android-api37.txt` y `docs/eva3/resultados-android-api36.txt`.
 
-![Resultado de las pruebas en el emulador](docs/screenshots/eva3/04-resultados-pruebas.png)
+| Resultado en Android 17 | Resultado en Android 16 |
+| --- | --- |
+| <img src="docs/screenshots/eva3/04-resultados-pruebas.png" width="420" alt="Salida de las pruebas en Android 17" /> | <img src="docs/screenshots/eva3/05-resultados-api36.png" width="420" alt="Salida de las pruebas en Android 16" /> |
 
 ## Capturas de pantalla
 
@@ -87,6 +90,14 @@ La suite está en `e2e-android/android.spec.ts`; los resultados completos en
 | Bóveda desbloqueada tras reiniciar | Misma suite en Android 16 |
 | --- | --- |
 | <img src="docs/screenshots/eva3/03-boveda-desbloqueada.png" width="300" alt="Tareas descifradas después de ingresar la contraseña" /> | <img src="docs/screenshots/eva3/01-tarea-en-emulador-api36.png" width="300" alt="Tarea creada en el emulador Android 16" /> |
+
+| Ingreso en el emulador | Menú lateral con la sesión |
+| --- | --- |
+| <img src="docs/screenshots/eva3/06-login-emulador.png" width="300" alt="Pantalla de ingreso en el emulador" /> | <img src="docs/screenshots/eva3/07-menu-emulador.png" width="300" alt="Menú lateral con el usuario activo" /> |
+
+| Formulario en modo edición | Edición en Android 16 |
+| --- | --- |
+| <img src="docs/screenshots/eva3/08-editar-tarea.png" width="300" alt="Formulario de edición de una tarea" /> | <img src="docs/screenshots/eva3/08-editar-tarea-api36.png" width="300" alt="Formulario de edición en Android 16" /> |
 
 ## Seguridad (resumen)
 
