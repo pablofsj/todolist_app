@@ -3,84 +3,81 @@
 Aplicación móvil de lista de tareas construida con **Ionic Framework + React + TypeScript** y
 empaquetada con **Capacitor**. Este repositorio reúne las tres entregas del proyecto: la aplicación
 base de la **EVA1**, la ampliación de la **EVA2** con almacenamiento local, usuarios, cámara, GPS e
-integración con una API externa, y el endurecimiento de seguridad de la **EVA3** con cifrado,
-emuladores y pruebas automatizadas.
+integración con una API externa, y la **EVA3** centrada en emuladores, depuración y pruebas
+automatizadas, con el cifrado de datos como base.
 
-# EVA3: seguridad, emuladores y pruebas automatizadas
+# EVA3: emuladores, depuración y pruebas automatizadas
 
-La tercera entrega refuerza la autenticación, cifra los datos en reposo y agrega una suite de pruebas
-que corre sobre emuladores Android reales.
+La tercera entrega se centra en los tres indicadores de la rúbrica: configurar emuladores para probar
+la app, depurar errores con esas herramientas y automatizar las pruebas sobre ellos. La seguridad se
+mantiene como base de la app, resumida al final de esta sección.
 
-## Funcionalidades agregadas
+## 1. Uso de emuladores
 
-- **Autenticación robusta:** PBKDF2-SHA256 con 210 000 iteraciones y sal aleatoria por usuario. El
-  verificador se compara en tiempo constante y el error es idéntico para usuario inexistente o
-  contraseña incorrecta.
-- **Cifrado de datos sensibles:** las tareas (incluidas fotos y coordenadas) se guardan con
-  AES-GCM 256 e IV aleatorio por escritura. La llave se deriva de la contraseña y solo vive en
-  memoria; el texto plano no aparece en el almacenamiento del dispositivo.
-- **Bloqueo de la bóveda:** al reiniciar la app se recuerda el usuario, pero hay que ingresar la
-  contraseña para descifrar las tareas.
-- **Sesión con vencimiento:** la sesión recordada expira a las 12 horas.
-- **Bloqueo por intentos fallidos:** cinco intentos incorrectos bloquean el ingreso durante 60
-  segundos.
-- **Migración desde EVA2:** los usuarios con SHA-256 se re-hashean con PBKDF2 en su primer ingreso y
-  las tareas en claro se cifran al primer guardado.
-- **Backup desactivado:** `android:allowBackup="false"` evita exportar las preferencias cifradas.
-- **Emuladores Android 16 y 17:** la misma suite se ejecuta en dos AVD con distinta versión de
-  sistema operativo y de WebView.
-- **Pruebas automatizadas sobre emulador:** Appium maneja la capa nativa y Playwright controla el
-  WebView por CDP; Vitest ejecuta ambos y valida el resultado.
-- **Depuración con logcat:** se midió y corrigió un bloqueo del formulario al guardar (6,9 s → 1,7 s)
-  y la suite falla si aparece un `FATAL EXCEPTION` o un ANR.
+Se probó la misma aplicación en dos emuladores Android con distinta versión de sistema operativo y de
+WebView, además de la versión web:
 
-## Seguridad aplicada
+| AVD | Android | API | WebView | Resultado |
+| --- | --- | --- | --- | --- |
+| `Medium_Phone_API_37.0` | Android 17 | 37 | Chrome 158 | 5/5 pruebas |
+| `Medium_Phone_API_36` | Android 16 | 36 | Chrome 133 | 5/5 pruebas |
 
-| Medida | Implementación |
+```bash
+# Encender un AVD sin ventana
+"$ANDROID_SDK/emulator/emulator.exe" -avd Medium_Phone_API_37.0 -no-window -no-audio -no-boot-anim
+
+# Simular la ubicación que consume el GPS de la app
+adb emu geo fix -70.6693 -33.4489
+```
+
+Detalle de la configuración de los AVD, el encendido del segundo emulador en otro puerto y las
+variables de entorno: [`docs/eva3/emuladores.md`](docs/eva3/emuladores.md).
+
+## 2. Técnicas de depuración
+
+Se usó `adb logcat` y la consola del WebView para encontrar y corregir errores reales:
+
+```bash
+adb logcat -c
+adb logcat | grep -E "Capacitor|AndroidRuntime|FATAL"
+adb logcat -d --pid=$(adb shell pidof com.example.todolist)
+```
+
+| Hallazgo | Cómo se detectó | Corrección |
+| --- | --- | --- |
+| Guardar una tarea tardaba 6,9 s | Medición en el emulador | La tarea se guarda al instante y el GPS se adjunta después (1,7 s) |
+| `connectOverCDP` fallaba en Android 16 | Error al automatizar el WebView | Conexión con `noDefaults: true`, compatible con Chrome 133 y 158 |
+| `adb forward` no respondía | El socket no entregaba datos | Se quita el prefijo `@` de `localabstract:` |
+| Backup exportaba la bóveda | Revisión del manifiesto | `android:allowBackup="false"` |
+
+La suite falla si aparece un `FATAL EXCEPTION` o un ANR de la app, y `adb logcat` no muestra títulos
+de tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`).
+
+## 3. Pruebas automatizadas en los emuladores
+
+**Appium** maneja la capa nativa (abre la app, aplica permisos) y **Playwright** se conecta al WebView
+por CDP para interactuar con la interfaz. **Vitest** ejecuta y valida el conjunto, que corre igual en
+Android 16 y 17.
+
+| Prueba | Qué valida |
 | --- | --- |
-| Derivación de contraseña | PBKDF2-SHA256, 210 000 iteraciones, sal de 16 bytes (`src/lib/auth.ts`) |
-| Cifrado en reposo | AES-GCM 256, IV de 12 bytes por escritura (`src/lib/vault.ts`) |
-| Almacenamiento | Bóveda cifrada por usuario en `@capacitor/preferences` (`src/lib/storage.ts`) |
-| Sesión | Usuario recordado con `expiresAt` de 12 h; la llave no se persiste |
-| Fuerza bruta | 5 intentos → bloqueo de 60 s por usuario |
-| Integridad | AES-GCM descarta contenido alterado; la app no muestra datos manipulados |
-| Logs | `adb logcat` no expone tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`) |
-
-La auditoría completa, el modelo de amenaza y las pruebas manuales están en
-[`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
-
-## Emuladores
-
-| AVD | Android | API | WebView |
-| --- | --- | --- | --- |
-| `Medium_Phone_API_37.0` | Android 17 | 37 | Chrome 158 |
-| `Medium_Phone_API_36` | Android 16 | 36 | Chrome 133 |
-
-La configuración, los comandos de encendido, la simulación de GPS y las variables de entorno están en
-[`docs/eva3/emuladores.md`](docs/eva3/emuladores.md).
-
-## Pruebas
+| Registro y tarea con GPS | Alta de usuario, creación de tarea y coordenadas del emulador |
+| Cifrado en el dispositivo | `run-as` lee `SharedPreferences` y no encuentra datos en claro |
+| Importación desde la API | Descarga real desde JSONPlaceholder |
+| Reinicio y desbloqueo | La bóveda pide contraseña y recupera las tareas |
+| Logcat | Sin errores fatales ni ANR durante el recorrido |
 
 ```bash
 npm run test:unit     # Vitest: 38 pruebas en 7 archivos
 npm run test:e2e      # Playwright: 3 pruebas web
 npm run test:android  # Vitest + Appium + Playwright sobre el emulador
-npm run lint          # ESLint + TypeScript + Prettier
+scripts/test-android.sh  # compila, instala el APK y corre la suite
 ```
 
-La suite de emulador (`e2e-android/android.spec.ts`) recorre el registro, la creación de una tarea
-con GPS del emulador, la verificación del cifrado en `SharedPreferences`, la importación desde la API
-real, el bloqueo y desbloqueo de la bóveda al reiniciar la app, y una revisión de logcat.
-
-| Emulador | Resultado | Evidencia |
-| --- | --- | --- |
-| Android 17 (API 37) | 5/5 pruebas | `docs/eva3/resultados-android-api37.txt` |
-| Android 16 (API 36) | 5/5 pruebas | `docs/eva3/resultados-android-api36.txt` |
+La suite está en `e2e-android/android.spec.ts`; los resultados completos en
+`docs/eva3/resultados-android-api37.txt` y `docs/eva3/resultados-android-api36.txt`.
 
 ![Resultado de las pruebas en el emulador](docs/screenshots/eva3/04-resultados-pruebas.png)
-
-Para correr la suite completa (compila, instala y prueba) se usa `scripts/test-android.sh`; requiere
-`ANDROID_HOME`, `JAVA_HOME` y un emulador encendido.
 
 ## Capturas de pantalla
 
@@ -92,7 +89,15 @@ Para correr la suite completa (compila, instala y prueba) se usa `scripts/test-a
 | --- | --- |
 | <img src="docs/screenshots/eva3/03-boveda-desbloqueada.png" width="300" alt="Tareas descifradas después de ingresar la contraseña" /> | <img src="docs/screenshots/eva3/01-tarea-en-emulador-api36.png" width="300" alt="Tarea creada en el emulador Android 16" /> |
 
+## Seguridad (resumen)
+
+Cumple los puntos de protección de datos del enunciado sin ser el foco de la entrega: contraseñas con
+PBKDF2-SHA256 (210 000 iteraciones y sal por usuario), tareas cifradas con AES-GCM 256, bloqueo tras
+5 intentos fallidos, sesión recordada con vencimiento y migración automática de los datos de la EVA2.
+El detalle y las pruebas están en [`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
+
 # EVA2: usuarios, periféricos y API
+
 
 
 La segunda entrega amplía la aplicación con las funcionalidades avanzadas pedidas en la evaluación.
