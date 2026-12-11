@@ -2,16 +2,17 @@
  RUN  v5.0.5 /home/figue/proyectos/todolist_app
 
 stdout | e2e-android/android.spec.ts > EVA3 en emulador Android > registra un usuario y crea una tarea con GPS del emulador
-registro: 1302 ms · guardado: 1121 ms
+registro: 1362 ms · guardado: 1111 ms
 
- ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > registra un usuario y crea una tarea con GPS del emulador 26739ms
- ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > cifra las tareas en el almacenamiento del dispositivo 829ms
- ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > importa tareas desde la API externa 4677ms
- ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > bloquea la bóveda al reiniciar y la desbloquea con la contraseña 14056ms
- ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > sin errores fatales en logcat durante el recorrido 127ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > registra un usuario y crea una tarea con GPS del emulador 28406ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > cifra las tareas en el almacenamiento del dispositivo 616ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > importa tareas desde la API externa 4487ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > muestra el menú lateral y el formulario de edición 7856ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > bloquea la bóveda al reiniciar y la desbloquea con la contraseña 14584ms
+ ✓ e2e-android/android.spec.ts > EVA3 en emulador Android > sin errores fatales en logcat durante el recorrido 90ms
 
  Test Files  1 passed (1)
-      Tests  5 passed (5)
-   Start at  23:20:26
-   Duration  58.46s (tests 99%, import 1%)
+      Tests  6 passed (6)
+   Start at  00:11:46
+   Duration  69.68s (tests 99%, import 1%)
 
