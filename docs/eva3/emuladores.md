@@ -97,19 +97,9 @@ adb logcat | grep -E "Capacitor|AndroidRuntime|FATAL"
 adb logcat -d --pid=$(adb shell pidof com.example.todolist)
 ```
 
-Hallazgos y correcciones:
-
-1. **Guardar una tarea tardaba 6,9 s.** Se midió en el emulador y se debía a que el formulario
-   esperaba el fix del GPS. Ahora la tarea se agrega al instante y la ubicación se adjunta cuando
-   responde (`maximumAge: 60 s`, `timeout: 8 s`); la medición bajó a 1,7 s.
-2. **La app no era visible para UIAutomator.** El WebView de Capacitor no expone su DOM como árbol
-   nativo, así que las pruebas cambiaron al contexto `WEBVIEW`, el camino estándar de Appium para
-   apps híbridas.
-3. **El adb de WSL no alcanzaba el emulador.** Se resolvió con `scripts/adb-proxy.mjs` y la
-   autorización RSA del dispositivo.
-4. **El backup de Android incluía la bóveda.** Se desactivó con `android:allowBackup="false"`.
-
-La suite falla si aparece `FATAL EXCEPTION` o un ANR de la app durante el recorrido.
+Con eso se detectaron y corrigieron las demoras al guardar, la conexión entre WSL y Windows, la
+detección del WebView para las pruebas y el backup de Android. La suite falla si aparece
+`FATAL EXCEPTION` o un ANR de la app durante el recorrido.
 
 ## Capturas
 
