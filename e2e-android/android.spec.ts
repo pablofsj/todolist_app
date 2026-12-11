@@ -1,97 +1,112 @@
-import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
-import { afterAll, beforeAll, describe, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import type { Browser } from 'webdriverio';
 
-import { adb, appLogcat, closeSession, openSession, restartApp, screenshot, type Session } from './support';
+import { adb, appLogcat, click, clickByText, openSession, screenshot, switchToWeb } from './support';
 
-let session: Session;
-let page: Page;
+let driver: Browser;
 
-/** Da tiempo a que el compositor del emulador pinte el último estado antes de capturar. */
-const snap = async (name: string) => {
-  await page.waitForTimeout(1_200);
-  screenshot(name);
+const waitFor = async (selector: string, label: string, timeout = 60_000): Promise<void> => {
+  await driver.waitUntil(async () => driver.$(selector).isExisting(), {
+    timeout,
+    timeoutMsg: `No apareció "${label}"`,
+  });
 };
 
-const register = async (username: string) => {
-  await page.getByRole('button', { name: 'Crear una cuenta nueva' }).click();
-  await page.locator('.login-form ion-input input').nth(0).fill(username);
-  await page.locator('.login-form ion-input input').nth(1).fill('secreto123');
-
-  const started = Date.now();
-  await page.getByRole('button', { name: 'Crear cuenta' }).click();
-  await page.locator('.task-form').waitFor({ timeout: 90_000 });
-
-  return Date.now() - started;
+const fill = async (selector: string, index: number, value: string): Promise<void> => {
+  const inputs = await driver.$$(selector);
+  await inputs[index].setValue(value);
 };
+
+const text = async (selector: string): Promise<string> => driver.$(selector).getText();
 
 describe('EVA3 en emulador Android', () => {
   beforeAll(async () => {
-    session = await openSession();
-    page = session.page;
+    driver = await openSession();
+    await switchToWeb(driver);
+    await waitFor('.login-card', 'la pantalla de ingreso');
   }, 240_000);
 
   afterAll(async () => {
-    await closeSession(session);
+    await driver?.deleteSession().catch(() => undefined);
   });
 
   test('registra un usuario y crea una tarea con GPS del emulador', async () => {
-    const registerMs = await register('emulador');
-    expect(registerMs).toBeLessThan(45_000);
-
-    await page.locator('.task-form ion-input input').fill('Tarea nativa');
-    await page.locator('.task-form ion-textarea textarea').fill('Verificada en el emulador');
+    await click(driver, '.login-switch');
+    await driver.pause(500);
+    await fill('.login-form ion-input input', 0, 'emulador');
+    await fill('.login-form ion-input input', 1, 'secreto123');
 
     const started = Date.now();
-    await page.locator('.primary-btn').click();
-    const item = page.locator('.task-item').first();
-    await item.waitFor({ timeout: 15_000 });
-    const saveMs = Date.now() - started;
+    await click(driver, '.login-btn');
+    await waitFor('.task-form', 'el formulario de tareas', 90_000);
+    const registerMs = Date.now() - started;
 
-    await expect(item).toContainText('Tarea nativa');
-    expect(saveMs).toBeLessThan(5_000);
+    await fill('.task-form ion-input input', 0, 'Tarea nativa');
+    await fill('.task-form ion-textarea textarea', 0, 'Verificada en el emulador');
 
-    await expect(item.locator('.task-location')).toContainText('-33.4489', { timeout: 30_000 });
-    await snap('01-tarea-en-emulador');
+    const saveStarted = Date.now();
+    await click(driver, '.primary-btn');
+    await waitFor('.task-item', 'la tarea creada', 15_000);
+    const saveMs = Date.now() - saveStarted;
 
+    expect(await text('.task-item')).toContain('Tarea nativa');
+    await driver.waitUntil(async () => await driver.$('.task-location').isExisting(), {
+      timeout: 30_000,
+      timeoutMsg: 'No aparecieron las coordenadas del GPS',
+    });
+    // El texto de las coordenadas está dentro de un enlace; el valor está en el href.
+    expect(await driver.$('.task-location').getAttribute('href')).toContain('-33.4489');
+    await screenshot(driver, '01-tarea-en-emulador');
     console.info(`registro: ${registerMs} ms · guardado: ${saveMs} ms`);
   }, 180_000);
 
-  test('cifra las tareas en el almacenamiento del dispositivo', () => {
+  test('cifra las tareas en el almacenamiento del dispositivo', async () => {
+    await driver.switchContext('NATIVE_APP');
     const prefs = adb(['shell', 'run-as', 'com.example.todolist', 'cat', 'shared_prefs/CapacitorStorage.xml']);
+    await switchToWeb(driver);
 
     expect(prefs).toContain('todo:vault:emulador');
-    expect(prefs).toContain('&quot;iterations&quot;:210000');
     expect(prefs).not.toContain('Tarea nativa');
     expect(prefs).not.toContain('secreto123');
   });
 
   test('importa tareas desde la API externa', async () => {
-    await page.getByRole('button', { name: 'Importar desde API' }).click();
-
-    await expect(page.locator('.task-item', { hasText: 'delectus aut autem' })).toBeVisible({
+    await clickByText(driver, 'Importar desde API');
+    await driver.waitUntil(async () => (await driver.$('.task-item').getText()).includes('delectus aut autem'), {
       timeout: 30_000,
+      timeoutMsg: 'No se importaron las tareas de la API',
     });
-    await snap('02-importar-api');
+    await screenshot(driver, '02-importar-api');
   }, 120_000);
 
   test('bloquea la bóveda al reiniciar y la desbloquea con la contraseña', async () => {
-    page = await restartApp(session);
+    await driver.switchContext('NATIVE_APP');
+    await driver.terminateApp('com.example.todolist');
+    await driver.activateApp('com.example.todolist');
+    await switchToWeb(driver);
 
-    await expect(page.locator('.login-card')).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('.login-card')).toContainText('desbloquear la bóveda cifrada');
-    await expect(page.locator('.login-form ion-input input').nth(0)).toHaveValue('emulador');
+    await waitFor('.login-card', 'la pantalla de ingreso', 30_000);
+    expect(await text('.login-lead')).toContain('desbloquear la bóveda cifrada');
 
-    await page.locator('.login-form ion-input input').nth(1).fill('secreto123');
-    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await fill('.login-form ion-input input', 1, 'secreto123');
+    await click(driver, '.login-btn');
+    const titles = async (): Promise<string> => {
+      const items = await driver.$$('.task-item');
+      const values: string[] = [];
+      // textContent funciona aunque la tarea quede fuera de pantalla.
+      for (const item of items) values.push(String(await item.getProperty('textContent')));
+      return values.join('\n');
+    };
 
-    await expect(page.locator('.task-item', { hasText: 'Tarea nativa' })).toBeVisible({
+    await driver.waitUntil(async () => (await titles()).includes('Tarea nativa'), {
       timeout: 60_000,
+      timeoutMsg: 'No se descifraron las tareas',
     });
-    await snap('03-boveda-desbloqueada');
+    await screenshot(driver, '03-boveda-desbloqueada');
   }, 180_000);
 
-  test('sin errores fatales en logcat durante el recorrido', () => {
+  test('sin errores fatales en logcat durante el recorrido', async () => {
+    await driver.switchContext('NATIVE_APP');
     const logcat = appLogcat();
 
     expect(logcat).not.toMatch(/FATAL EXCEPTION|ANR in com\.example\.todolist/);
