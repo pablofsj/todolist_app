@@ -22,7 +22,7 @@ además de la versión web:
 | `Medium_Phone_API_37.0` | Android 17 | 37 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 145 | 6/6 |
 | `Medium_Phone_API_36` | Android 16 | 36 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 133 | 6/6 |
 
-Los dos usan la imagen `google_apis_playstore` x86_64, cámara virtual y GPS emulado. El AVD de
+Los dos usan la imagen `google_apis_playstore` x86_64, 2 GB de RAM, cámara virtual y GPS emulado. El AVD de
 Android 16 se creó a partir del primero cambiando `image.sysdir.1` a
 `system-images\android-36\google_apis_playstore\x86_64\` y `target=android-36`.
 
@@ -150,12 +150,13 @@ por usuario).
 
 **Pruebas que lo respaldan:** `src/lib/auth.test.ts` valida los parámetros de Argon2id, la sal única,
 la verificación y la llave estable; `src/lib/vault.test.ts` cubre cifrado, IV distinto por escritura,
-alteración y llave incorrecta; `src/lib/storage.test.ts` prueba la persistencia cifrada; y
-`e2e-android/android.spec.ts` lee `SharedPreferences` con `run-as` y confirma que no hay texto plano.
+alteración y llave incorrecta; `src/lib/storage.test.ts` prueba la persistencia cifrada y el contenido
+alterado; y `e2e-android/android.spec.ts` lee `SharedPreferences` con `run-as`, confirma que no hay
+texto plano y reinicia la app para verificar que la bóveda pide la contraseña.
 
 **Revisión manual:** `run-as com.example.todolist cat shared_prefs/CapacitorStorage.xml` muestra un
 verificador Argon2id y un blob AES-GCM, sin tareas ni contraseñas; alterar el blob no expone datos; y
-`adb backup` ya no incluye la app.
+`adb backup` ya no incluye la app. Evidencia del logcat: `docs/eva3/logcat-preferencias.txt`.
 
 **Equivalencias con un backend (Spring Boot):**
 
