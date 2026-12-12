@@ -47,8 +47,8 @@ describe('storage', () => {
   });
 
   test('guarda usuarios y la sesión activa', async () => {
-    await saveUsers([{ username: 'ana', salt: 's', iterations: 1, verifier: 'v' }]);
-    await expect(loadUsers()).resolves.toEqual([{ username: 'ana', salt: 's', iterations: 1, verifier: 'v' }]);
+    await saveUsers([{ username: 'ana', salt: 's', verifier: 'v' }]);
+    await expect(loadUsers()).resolves.toEqual([{ username: 'ana', salt: 's', verifier: 'v' }]);
 
     await setSessionUser('ana');
     await expect(getSessionUser()).resolves.toBe('ana');
