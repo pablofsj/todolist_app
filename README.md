@@ -9,33 +9,54 @@ automatizadas, con el cifrado de datos como base.
 # EVA3: emuladores, depuración y pruebas automatizadas
 
 Esta entrega se centra en configurar emuladores para probar la aplicación, depurar errores con esas
-herramientas y automatizar las pruebas sobre ellos. La seguridad se mantiene como base de la app,
-resumida al final de la sección.
+herramientas y automatizar las pruebas sobre ellos. La seguridad se mantiene como base de la app y
+se detalla al final de la sección.
 
 ## 1. Uso de emuladores
 
-Se probó la misma aplicación en dos emuladores Android con distinta versión de sistema operativo y de
-WebView, además de la versión web:
+Se probó la misma aplicación en dos emuladores Android con distinto sistema operativo y WebView,
+además de la versión web:
 
-| AVD | Android | API | WebView | Resultado |
-| --- | --- | --- | --- | --- |
-| `Medium_Phone_API_37.0` | Android 17 | 37 | Chrome 145 | 6/6 pruebas |
-| `Medium_Phone_API_36` | Android 16 | 36 | Chrome 133 | 6/6 pruebas |
+| AVD | Android | API | Dispositivo base | Pantalla | WebView | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Medium_Phone_API_37.0` | Android 17 | 37 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 145 | 6/6 |
+| `Medium_Phone_API_36` | Android 16 | 36 | Medium Phone (Google Play) | 1080x2400, 420 dpi | Chrome 133 | 6/6 |
+
+Los dos usan la imagen `google_apis_playstore` x86_64, cámara virtual y GPS emulado. El AVD de
+Android 16 se creó a partir del primero cambiando `image.sysdir.1` a
+`system-images\android-36\google_apis_playstore\x86_64\` y `target=android-36`.
 
 ```bash
-# Encender un AVD sin ventana
+# Listar y encender los AVD (el segundo en otro puerto)
+"$ANDROID_SDK/emulator/emulator.exe" -list-avds
 "$ANDROID_SDK/emulator/emulator.exe" -avd Medium_Phone_API_37.0 -no-window -no-audio -no-boot-anim
+"$ANDROID_SDK/emulator/emulator.exe" -avd Medium_Phone_API_36 -no-window -no-audio -no-boot-anim -port 5556
 
 # Simular la ubicación que consume el GPS de la app
 adb emu geo fix -70.6693 -33.4489
 ```
 
-Detalle de la configuración de los AVD, el encendido del segundo emulador en otro puerto y las
-variables de entorno: [`docs/eva3/emuladores.md`](docs/eva3/emuladores.md).
+### WSL contra emuladores de Windows
+
+Si el SDK y los emuladores están en Windows y las pruebas corren en WSL, el adb de WSL no ve el
+localhost de Windows. Se expone el puerto adb del emulador con el proxy incluido:
+
+```bash
+# En Windows (con Node), uno por emulador
+node scripts/adb-proxy.mjs 6555 5555
+node scripts/adb-proxy.mjs 6556 5557
+
+# En WSL: conectar y aceptar el diálogo "Allow USB debugging" del emulador
+adb connect <ip-del-host-windows>:6555
+adb connect <ip-del-host-windows>:6556
+adb devices     # el serial queda como <ip>:6555
+```
+
+El diálogo de autorización RSA aparece una vez por emulador; conviene marcar "Always allow".
 
 ## 2. Técnicas de depuración
 
-Se usó `adb logcat` y la consola del WebView para encontrar y corregir errores reales:
+Se siguió el arranque de la app con `adb logcat`:
 
 ```bash
 adb logcat -c
@@ -55,8 +76,11 @@ de tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`).
 
 ## 3. Pruebas automatizadas en los emuladores
 
-**Appium** abre la app, aplica los permisos y cambia al contexto `WEBVIEW` para manejar la interfaz;
-**Vitest** ejecuta y valida el conjunto, que corre igual en Android 16 y 17.
+Solo se usa **Appium** (`uiautomator2`) con **Vitest** como runner. Appium abre la app, aplica los
+permisos y cambia al contexto `WEBVIEW_com.example.todolist`, el WebView de Capacitor; ese contexto
+lo maneja el chromedriver, por eso hay que indicarlo con `CHROMEDRIVER`. Los botones de Ionic se
+activan desde el shadow DOM con un helper que resuelve el `button` interno, y las capturas se toman
+en contexto nativo con `driver.takeScreenshot()`.
 
 | Prueba | Qué valida |
 | --- | --- |
@@ -68,20 +92,32 @@ de tareas ni contraseñas (`docs/eva3/logcat-preferencias.txt`).
 | Logcat | Sin errores fatales ni ANR durante el recorrido |
 
 ```bash
-npm run test:unit     # Vitest: 33 pruebas en 7 archivos
-npm run test:e2e      # Playwright: 3 pruebas web
-npm run test:android  # Vitest + Appium sobre el emulador
+npm run test:unit        # Vitest: 33 pruebas en 7 archivos
+npm run test:e2e         # Playwright: 3 pruebas web
+npm run test:android     # Vitest + Appium sobre el emulador
 scripts/test-android.sh  # compila, instala el APK y corre la suite
 ```
 
-La suite está en `e2e-android/android.spec.ts`; los resultados completos en
-`docs/eva3/resultados-android-api37.txt` y `docs/eva3/resultados-android-api36.txt`.
+| Variable | Uso |
+| --- | --- |
+| `ANDROID_HOME` | SDK de Android con `platform-tools` |
+| `JAVA_HOME` | JDK 17-21 para compilar |
+| `ANDROID_SERIAL` | Emulador a usar (`emulator-5554` o `<ip>:6555` con proxy en WSL) |
+| `CHROMEDRIVER` | chromedriver que corresponde al WebView (`145` o `133`) |
+| `ADB_EMU` / `ADB_EMU_SERIAL` | Solo WSL: `adb.exe` del host y serial con que ese adb ve el emulador |
+| `SCREENSHOT_SUFFIX` | Sufijo de las capturas (`api36`) |
+
+La suite está en `e2e-android/android.spec.ts`. Resultados: **6/6 en Android 17** y **6/6 en Android
+16**; la salida completa está en `docs/eva3/resultados-android-api37.txt` y
+`docs/eva3/resultados-android-api36.txt`.
 
 | Resultado en Android 17 | Resultado en Android 16 |
 | --- | --- |
 | <img src="docs/screenshots/eva3/04-resultados-pruebas.png" width="420" alt="Salida de las pruebas en Android 17" /> | <img src="docs/screenshots/eva3/05-resultados-api36.png" width="420" alt="Salida de las pruebas en Android 16" /> |
 
 ## Capturas de pantalla
+
+Tomadas desde los emuladores con Appium. Las que terminan en `-api36` corresponden a Android 16.
 
 | Tarea creada en el emulador con GPS | Tareas importadas desde la API |
 | --- | --- |
@@ -99,16 +135,44 @@ La suite está en `e2e-android/android.spec.ts`; los resultados completos en
 | --- | --- |
 | <img src="docs/screenshots/eva3/08-editar-tarea.png" width="300" alt="Formulario de edición de una tarea" /> | <img src="docs/screenshots/eva3/08-editar-tarea-api36.png" width="300" alt="Formulario de edición en Android 16" /> |
 
-## Seguridad (resumen)
+## Seguridad
 
-Contraseñas con **Argon2id** (19 MiB, 2 iteraciones y sal por usuario), tareas cifradas con AES-GCM 256
-y respaldos de Android desactivados. La llave de la bóveda se deriva de la contraseña y no se guarda:
-al reiniciar hay que ingresarla de nuevo. El detalle y las pruebas están en
-[`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
+| Medida | Implementación |
+| --- | --- |
+| Contraseñas | Argon2id (19 MiB, 2 iteraciones, 1 hilo) con sal de 16 bytes por usuario; comparación en tiempo constante |
+| Datos en reposo | AES-GCM 256 con IV aleatorio por escritura; tareas, fotos y coordenadas cifradas |
+| Llave | Derivada de la contraseña y solo en memoria; al reiniciar la app se pide la contraseña |
+| Respaldos | `android:allowBackup="false"` evita exportar las preferencias |
+| Logs | `adb logcat` no expone tareas ni contraseñas |
+
+Código: `src/lib/auth.ts` (Argon2id), `src/lib/vault.ts` (AES-GCM) y `src/lib/storage.ts` (bóveda
+por usuario).
+
+**Pruebas que lo respaldan:** `src/lib/auth.test.ts` valida los parámetros de Argon2id, la sal única,
+la verificación y la llave estable; `src/lib/vault.test.ts` cubre cifrado, IV distinto por escritura,
+alteración y llave incorrecta; `src/lib/storage.test.ts` prueba la persistencia cifrada; y
+`e2e-android/android.spec.ts` lee `SharedPreferences` con `run-as` y confirma que no hay texto plano.
+
+**Revisión manual:** `run-as com.example.todolist cat shared_prefs/CapacitorStorage.xml` muestra un
+verificador Argon2id y un blob AES-GCM, sin tareas ni contraseñas; alterar el blob no expone datos; y
+`adb backup` ya no incluye la app.
+
+**Equivalencias con un backend (Spring Boot):**
+
+| Control en la app móvil | Equivalente en un backend | Estado |
+| --- | --- | --- |
+| Argon2id | `Argon2PasswordEncoder` | Aplicado en la app |
+| Llave en memoria y re-login | JWT + refresh token en cookie `HttpOnly` | No aplica: requiere un servidor que firme y emita la cookie; la app es offline |
+
+Si se conectara a una API REST (por ejemplo Spring Boot), el login pasaría a ese servicio y el
+refresh token viviría en una cookie `HttpOnly`; la llave de la bóveda seguiría derivándose en el
+dispositivo para no entregar las tareas al servidor.
+
+**Límites:** no se usa Firebase Auth, Auth0 ni un backend con JWT; no hay Android Keystore (la llave
+vive en memoria y se vuelve a derivar al ingresar); y el cifrado protege los datos en reposo, no el
+contenido en pantalla ni el tráfico HTTPS.
 
 # EVA2: usuarios, periféricos y API
-
-
 
 La segunda entrega amplía la aplicación con las funcionalidades avanzadas pedidas en la evaluación.
 
@@ -207,7 +271,7 @@ importación y sincronización con la API (con respuestas simuladas).
 ![Resultado de las pruebas end-to-end](docs/screenshots/eva2/07-pruebas-e2e.png)
 
 La evidencia web se capturó con Chromium en modo móvil. La EVA3 agrega la ejecución nativa sobre
-emuladores; ver [`docs/eva3/emuladores.md`](docs/eva3/emuladores.md).
+emuladores; ver la sección EVA3 de este README.
 
 ## Capturas de pantalla
 
