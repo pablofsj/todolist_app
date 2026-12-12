@@ -101,8 +101,9 @@ La suite está en `e2e-android/android.spec.ts`; los resultados completos en
 
 ## Seguridad (resumen)
 
-Contraseñas con PBKDF2-SHA256 (210 000 iteraciones y sal por usuario), tareas cifradas con AES-GCM 256
-y respaldos de Android desactivados. El detalle y las pruebas están en
+Contraseñas con **Argon2id** (19 MiB, 2 iteraciones y sal por usuario), tareas cifradas con AES-GCM 256
+y respaldos de Android desactivados. La llave de la bóveda se deriva de la contraseña y no se guarda:
+al reiniciar hay que ingresarla de nuevo. El detalle y las pruebas están en
 [`docs/eva3/auditoria-seguridad.md`](docs/eva3/auditoria-seguridad.md).
 
 # EVA2: usuarios, periféricos y API
@@ -115,7 +116,7 @@ La segunda entrega amplía la aplicación con las funcionalidades avanzadas pedi
 
 - **Autenticación local multiusuario:** registro e inicio de sesión con usuario y contraseña. La
   contraseña nunca se guarda en texto plano: en esta entrega se usó SHA-256 con sal y en la EVA3 se
-  migró a PBKDF2.
+  cambió a Argon2id.
 - **Sesión recordada:** al recargar la aplicación se conserva el usuario; desde la EVA3 hay que
   ingresar la contraseña para descifrar las tareas.
 - **Tareas por usuario:** cada cuenta tiene su propia lista, guardada en el dispositivo con
@@ -241,7 +242,7 @@ todolist_app/
 │   │   └── Menu.css
 │   ├── lib/
 │   │   ├── api.ts               # Importación y sincronización con la API
-│   │   ├── auth.ts              # PBKDF2, bloqueo de intentos y migración
+│   │   ├── auth.ts              # Argon2id y llave de la bóveda
 │   │   ├── auth-context.ts      # Contexto de autenticación y llave de la bóveda
 │   │   ├── bytes.ts             # Utilidades base64 para Web Crypto
 │   │   ├── vault.ts             # Cifrado AES-GCM del contenido
